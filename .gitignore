@@ -1,0 +1,17 @@
+# 编译产物
+terrain/build/
+terrain/out/
+terrain/tools/out/
+terrain/tools/bench/out/
+*.o
+*.exe
+
+# 日志
+*.log
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 打包产物（项目报告 8.1 的提交目录，由脚本生成，不入库）
+202612211402016/

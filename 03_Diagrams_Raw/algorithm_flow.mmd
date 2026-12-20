@@ -1,0 +1,12 @@
+%% 核心算法流程图（对应项目报告 3.1 节）
+%% 图 1：perlin2D 主流程（七步，每一步都不能跳）
+%% 渲染方式：Typora / VS Code（Markdown Preview Mermaid Support）/ https://mermaid.live
+flowchart TD
+    A(["开始 perlin2D(x, y)"]) --> B["① 取格点编号<br/>X0 = (int)floorf(x) &amp; 255<br/>Y0 = (int)floorf(y) &amp; 255"]
+    B --> C["② 取格内小数部分<br/>xf = x - floorf(x)<br/>yf = y - floorf(y)"]
+    C --> D["③ 平滑权重<br/>u = fade(xf) = 6xf⁵-15xf⁴+10xf³<br/>v = fade(yf)"]
+    D --> E["④ 四次置换表哈希<br/>a = perm[X0] + Y0  b = perm[X0+1] + Y0<br/>aa = perm[a]  ab = perm[a+1]<br/>ba = perm[b]  bb = perm[b+1]"]
+    E --> F["⑤ 四个角点的梯度点积<br/>g00 = grad(perm[aa], xf,   yf  )<br/>g10 = grad(perm[ba], xf-1, yf  )<br/>g01 = grad(perm[ab], xf,   yf-1)<br/>g11 = grad(perm[bb], xf-1, yf-1)"]
+    F --> G["⑥ 横向插值两次<br/>x1 = lerp(g00, g10, u)<br/>x2 = lerp(g01, g11, u)"]
+    G --> H["⑦ 纵向插值一次<br/>return lerp(x1, x2, v)"]
+    H --> I(["结束：返回约 -1 .. 1"])

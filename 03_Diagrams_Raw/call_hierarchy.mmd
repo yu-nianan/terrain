@@ -1,0 +1,58 @@
+﻿%% 函数调用层次图（对应项目报告 2.3 节）
+%% 用途：展示 main 如何调度噪声内核、数据模块与 GUI/headless 两条路径
+%% 渲染方式：Typora / VS Code（Markdown Preview Mermaid Support）/ https://mermaid.live
+graph TD
+    Main["main(argc, argv)"] --> Parse["parse_args：解析命令行"]
+    Main --> Default["set_default_options：默认值"]
+
+    Parse -->|"mode == 1"| Dump["run_dump：导出 PGM / PPM"]
+    Parse -->|"mode == 2"| Bench["run_bench：性能计时"]
+    Parse -->|"mode == 0"| Gui["run_gui：打开 512×612 窗口"]
+
+    subgraph core["噪声内核 perlin.c（不依赖 raylib）"]
+        Init["init_perlin：用种子洗牌 perm 表（512 格）"]
+        Frac["fractal_noise：fBm 多倍频叠加"]
+        Perlin["perlin2D：单层 Perlin 噪声"]
+        Fade["fade：五次平滑权重"]
+        Lerp["lerp：线性插值"]
+        Grad["grad：梯度向量与距离向量点积"]
+        Frac -->|"每个八度调一次"| Perlin
+        Perlin --> Fade
+        Perlin --> Lerp
+        Perlin --> Grad
+        Init -.->|"决定梯度方向号码本"| Perlin
+    end
+
+    subgraph data["数据与配色 terrain.c"]
+        Alloc["alloc_noise_map：malloc 512 行"]
+        Fill["fill_noise_map：填满 float**"]
+        Classify["terrain_classify：阈值分四类"]
+        Gray["terrain_gray：映射成 0..255"]
+        Export["export_image：写 P5 / P6"]
+        Free["free_noise_map：逐行 free 再 free 数组"]
+        Fill --> Frac
+        Fill --> Init
+        Classify --> Gray
+    end
+
+    Dump --> Alloc
+    Dump --> Fill
+    Dump --> Export
+    Dump --> Free
+
+    Bench --> Alloc
+    Bench --> Fill
+    Bench --> TimeNow["time_now_seconds：clock() 计时"]
+    Bench --> Free
+
+    Gui --> Alloc
+    Gui --> Loop["主循环 while(!WindowShouldClose())"]
+    Loop --> Slider["draw_slider：自绘滑块（GUI 无 raygui）"]
+    Slider -->|"值真的变了 → dirty = 1"| Dirty{"dirty ?"}
+    Dirty -->|"是"| Timing["time_one_build：重算并计时"]
+    Dirty -->|"是"| Pixels["build_pixels：float** → RGBA"]
+    Dirty -->|"是"| Upload["UpdateTexture：像素送显卡"]
+    Timing --> Fill
+    Pixels --> Classify
+    Upload --> Draw["DrawTexture：画出 512×512"]
+    Gui --> Free
